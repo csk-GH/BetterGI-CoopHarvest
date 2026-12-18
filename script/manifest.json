@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "name": "智能联机采集",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "bgi_version": "0.68.0",
   "description": "输入材料和背包目标，预览并确认后执行。仅支持双人访客，需启动本地助手。",
   "tags": [
@@ -10,7 +10,7 @@
   ],
   "authors": [
     {
-      "name": "Local"
+      "name": "csk-GH"
     }
   ],
   "main": "main.js",

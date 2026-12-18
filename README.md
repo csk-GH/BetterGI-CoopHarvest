@@ -4,6 +4,12 @@
 
 **实验性项目，面向中文 Windows 客户端和 BetterGI 0.68.0。** 自动操作和聊天存在账号处罚及举报风险。建议在愿意配合的好友世界测试。正式运行会向当前联机列表中的其他玩家发送申请，可能持续换房。请留意游戏画面，随时准备停止。
 
+## [下载 Windows 一键安装包](https://github.com/csk-GH/BetterGI-CoopHarvest/releases/latest)
+
+普通用户下载 Assets 里的 **Setup-0.2.0-x64.exe**。先在 BetterGI 同步脚本仓库，然后双击安装包，选中包含 BetterGI.exe 的文件夹，点「安装并启动」。回到 BetterGI 刷新 JS 脚本列表，启动截图器并运行「智能联机采集」。
+
+安装版默认使用固定话术，含识别模板和本地运行环境。无需另装 Git、Python 或千问。Windows 开始菜单的「智能联机采集」里有启动和管理入口。需要可选模型时，把下文所述 models 目录放到 `%LOCALAPPDATA%\BetterGI-CoopHarvest` 下。不要将模型放在脚本目录。安装版不替换 BetterGI 主程序，左侧页面、预滚定位和 Y/N 确认属于定制版功能。
+
 ## 使用示例
 
 | 输入 | 目标 |
@@ -14,7 +20,7 @@
 
 路线名标注的数量只用于安排复核。未标注时晶核按每段 2 个估算，其他材料按 1 个估算。预计距离目标不超过 5 个时复查背包，最后一段可能超量。通用自动拾取也可能捡到沿途其他材料。房主回复由本地服务解析，未回复时从 30 秒开始等待，每次超时增加 10 秒。小聊天框检测可能漏读，路线执行期间的新消息在路线结束后处理。
 
-## 安装 JS 版本
+## 从源码手动安装 JS 版本（安装包用户跳过）
 
 1. 准备 Git、Python 3.12、中文 1920×1080 游戏客户区和 BetterGI 0.68.0。先在 BetterGI 中同步脚本仓库，确认安装目录下存在可用的 Git 仓库 `Repos/bettergi-scripts-list` 和 `repo.json`。仅复制部分路径文件无法建立索引。
 2. 在项目目录复制 `config.example.json` 为 `config.json`。把 `bgi` 改为实际安装目录，路径使用正斜杠。默认关闭 Telegram。启动前备份已有的同名脚本目录。
@@ -71,3 +77,8 @@ Get-ChildItem tests/*.cjs | ForEach-Object { node $_.FullName }
 Node.js 22 或更新版本用于模拟测试。配置好本地脚本仓库后可运行 `python tests/check.py --catalog`。模拟测试不会发送游戏消息。
 
 本项目按 GPL-3.0 发布，见 [LICENSE](LICENSE)。原生补丁基于 BetterGI 0.68.0，基线提交为 be5eb202189d675de1788210ee805d2552f46275。项目与游戏发行方及 BetterGI 官方无隶属关系。第三方程序、模型及游戏素材各自适用其原有许可。
+
+
+## 构建 Windows 安装包
+
+以 Python 3.12 在独立虚拟环境安装 `pyinstaller==6.22.3` 和 `dulwich==1.2.22`。使用上文模板工具生成六个识别图块，只将生成的六张小图复制到 dist/icons。确认 script 目录仅含公开的 JS、HTML 和两个 JSON 文件。执行 `python tests/setup_sandbox.py` 和 `python -m PyInstaller --clean --noconfirm BetterGI-CoopHarvest-Setup-0.2.0-x64.spec`。产物位于 dist 目录。安装包使用 [Python](https://docs.python.org/3/license.html)、[PyInstaller](https://github.com/pyinstaller/pyinstaller)、[Dulwich](https://github.com/jelmer/dulwich) 和 Tcl/Tk，第三方组件保留各自许可。安装包里的图块仅用于本地界面识别，相关游戏界面版权归原权利人。

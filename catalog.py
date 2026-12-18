@@ -47,6 +47,21 @@ def validate(raw,rel,team):
     return len(pts)
 class Catalog:
     def git(self,*args,timeout=12):
+        import sys
+        if getattr(sys,"frozen",False):
+            from dulwich.repo import Repo
+            from dulwich.object_store import iter_tree_contents
+            with Repo(str(self.repo)) as db:
+                if args[0]=="rev-parse":return db.head()
+                if args[0]=="cat-file":return db[args[-1].encode()].data
+                commit,path=args[-1].split(":",1)
+                tree=db[db[commit.encode()].tree]
+                _,obj=tree.lookup_path(db.__getitem__,path.encode())
+                if args[0]=="show":return db[obj].data
+                if args[0]=="ls-tree":
+                    return b"".join(b"100644 blob "+e.sha+b"\t"+e.path+b"\0"
+                                    for e in iter_tree_contents(db.object_store,obj) if e.mode==0o100644)
+                raise ValueError("不支持的仓库操作")
         return sp.check_output(["git","-C",str(self.repo),*args],stderr=sp.DEVNULL,timeout=timeout,creationflags=sp.CREATE_NO_WINDOW)
     def __init__(self,root):
         self.root=Path(root);self.repo=self.root/"Repos/bettergi-scripts-list"

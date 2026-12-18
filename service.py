@@ -6,7 +6,7 @@ from catalog import Catalog,parse
 from speech import phrase
 import local_model
 from warm import Warm
-BASE=Path(__file__).resolve().parent
+BASE=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve().parent
 def read(p):
     return json.loads(p.read_text(encoding="utf-8-sig"))
 def write(p,obj):
@@ -43,6 +43,7 @@ def sender():
                 write(folder/"delivery.json",dict(at=time.time(),ok=bool(ok)))
         except Exception:write(folder/"delivery.json",dict(at=time.time(),ok=False))
 def model():
+    if not (local_model.BASE/"runtime/llama-server.exe").is_file():return None
     try:return warm.get()
     except Exception:warm.close();return None
 def foreground():
