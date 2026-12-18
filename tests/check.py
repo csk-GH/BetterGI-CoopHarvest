@@ -21,6 +21,11 @@ for msg in ("行","可以","没问题","拿吧","随便采"):assert classify(msg
 assert phrase("嘟嘟莲","plant","reply","不行",lambda *_:"同意")["action"]=="deny"
 assert phrase("嘟嘟莲","plant","reply","可以",lambda *a,**kw:"不确定")["action"]!="allow"
 assert "15" not in phrase("嘟嘟莲","plant","ask","",None)["text"]
+for msg in ("你随便摘吧","放心拿","尽管采就好","拿就行","可以摘呀","可以挖","没问题的"):
+    assert classify(msg,"嘟嘟莲")=="allow",msg
+for msg in ("随便摘吧？","拿就行但是留点","可以摘苹果","别采了等一下","不能拿","先等等","晚点再说","只拿一个","可以挖吗"):
+    assert phrase("嘟嘟莲","plant","reply",msg,lambda *a,**kw:"同意")["action"]!="allow",msg
+assert classify("先别拿，等一下","嘟嘟莲")=="deny"
 if "--catalog" not in sys.argv:
     print("parser and consent OK");sys.exit(0)
 c=Catalog(root/json.loads((root/"config.json").read_text())["bgi"])

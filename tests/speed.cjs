@@ -1,5 +1,5 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
-const c={module:{exports:{}},Date:{now:()=>100},log:{info(){}},file:{WriteTextSync(){}}};
+const c={sleep:async()=>{},module:{exports:{}},Date:{now:()=>100},log:{info(){}},file:{WriteTextSync(){}}};
 vm.createContext(c);vm.runInContext(fs.readFileSync('script/main.js','utf8'),c);
 let clicks=0,reads=0,runs=0;
 const box=s=>({s,x:80,y:100});

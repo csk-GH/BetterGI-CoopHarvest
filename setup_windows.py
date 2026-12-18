@@ -10,7 +10,7 @@ EXE=HOME/"CoopHarvest.exe"
 START=Path(os.environ["APPDATA"])/"Microsoft/Windows/Start Menu/Programs"
 LOGIN=START/"Startup/CoopHarvest-Local.vbs"
 MENU=START/"智能联机采集"
-TITLE="智能联机采集  0.2.0"
+TITLE="智能联机采集  0.2.1"
 MARK=".coop-release-02"
 def read(p):
     return json.loads(p.read_text(encoding="utf-8-sig"))

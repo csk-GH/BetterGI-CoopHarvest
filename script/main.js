@@ -512,7 +512,11 @@ async function returnToHud(){
  for(let i=0;i<6;i++){
   await focus(30000);
   const b=scan(),kind=menuKind(b);
-  if(!kind||(kind==="菜单"&&mode()!=="unknown"))return;
+  if(!kind){
+   if(mode()!=="unknown"||transition(b)||has(b,/确认|登录|是否|购买|删除|验证码/))return;
+   await pause(350);continue;
+  }
+  if(kind==="菜单"&&mode()!=="unknown")return;
   await pause(300);await focus();
   if(menuKind(scan())!==kind)continue;
   status("返回主界面 · "+kind);
@@ -554,6 +558,14 @@ async function build(q){
  return {text:(resume?"复核本房已有询问，不重复发送。\n":guest?"从当前双人世界开始，先询问房主。\n":"")+text,ticket:preview.ticket};
 }
 // Recover within this run only. Never replay a message or inherit permission.
+// Only for leaving a room. Never infer permission from a partially readable chat.
+function blankChatShell(b){
+ if(transition(b)||has(b,/确认|是否|登录|购买|删除|验证码|退出队伍/))return false;
+ const input=b.filter(v=>v.y>950&&v.y<1035&&v.x>365&&v.x<906);
+ return !!single(b.filter(v=>v.x<260&&v.s==="当前队伍"))&&
+  !!single(b.filter(v=>v.x>990&&v.x<1160&&v.y>930&&v.s==="发送"))&&
+  input.length===1&&input[0].s==="点击输入";
+}
 async function recoverRoom(e){
  const why=String(e.message||e);
  if(!/^(队伍频道或输入框不明确|无法安全关闭聊天|关闭聊天后未检测到访客标志|上下文已变化或重复话术|输入框焦点不确定|发送结果不明，禁止重发|发现已有对话，请人工确认|无法确认回复来源|离开队伍按钮未验证|未确认已返回单人|当前不是已确认访客|原神不在前台，已停止输入)$/.test(why))throw e;
@@ -571,6 +583,14 @@ async function recoverRoom(e){
    if(!same(p,await stablePanel()))continue;
    await closeChat();return await leave();
   }
+  if(blankChatShell(b)){
+   await pause(320);await focus();
+   if(!blankChatShell(scan()))continue;
+   keyPress("VK_ESCAPE");await pause(800);
+   if(await hud("guest",3000))return await leave();
+   continue;
+  }
+  if(has(b,/^当前队伍$|^点击输入$|^发送$/))continue;
   if(mode()==="guest"&&await hud("guest",3000))return await leave();
  }
  throw e;
@@ -674,6 +694,11 @@ async function harvest(){
     const event=transition(scan());
     if(event||!await hud("guest")){status(event||"访客状态丢失");lost=true;break}
     watchHud(watch);
+    if(watch.changed){
+     if(!await checkPermission(ack,false)){ack=null;status("收到新消息，停止本房采集");break}
+     watch={};watchHud(watch);
+    }
+    if(result===false){status("路线未完成，退房复核");break}
     expected+=yieldHint(path);
     if(path===routes[routes.length-1])break;
     if(n+expected<job.n-5){

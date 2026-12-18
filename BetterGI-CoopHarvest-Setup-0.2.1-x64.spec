@@ -29,7 +29,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='BetterGI-CoopHarvest-Setup-0.2.0-x64',
+    name='BetterGI-CoopHarvest-Setup-0.2.1-x64',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
