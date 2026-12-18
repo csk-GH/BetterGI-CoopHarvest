@@ -1,0 +1,121 @@
+diff --git a/BetterGenshinImpact/GameTask/Common/Job/CountInventoryItem.cs b/BetterGenshinImpact/GameTask/Common/Job/CountInventoryItem.cs
+index 2e851f3..ef87dd5 100644
+--- a/BetterGenshinImpact/GameTask/Common/Job/CountInventoryItem.cs
++++ b/BetterGenshinImpact/GameTask/Common/Job/CountInventoryItem.cs
+@@ -22,6 +22,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
+     /// </summary>
+     internal class CountInventoryItem : ISoloTask<CountInventoryItemParam, InventoryCountData>
+     {
++        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(GridScreenName,string),int> Positions = new();
+         private readonly ILogger logger = App.GetLogger<CountInventoryItem>();
+ 
+         /// <summary>
+@@ -120,7 +121,31 @@ namespace BetterGenshinImpact.GameTask.Common.Job
+                     await AutoArtifactSalvageTask.SwitchInventoryTab(_runtime, page, input, logger, this.ct);
+                 }
+ 
+-                await ScanPageForTargets(iconRecognizer, page, pageItemNames, results);
++                // The offset is only a hint. Never reuse a quantity or accept a different icon.
++                var key=(page,pageItemNames.First());
++                int skip=0;
++                if(pageItemNames.Count==1 && page!=GridScreenName.Weapons && Positions.TryGetValue(key,out var steps) && steps>8){
++                    skip=Math.Min(steps-6,240);
++                    using(var frame=_runtime.CaptureToRectArea()){
++                        var roi=CreateGridParams(page).GetRoi(_runtime.SystemInfo.AssetScale);
++                        frame.MoveTo(roi.X+roi.Width/2,roi.Y+roi.Height/2);
++                    }
++                    await _runtime.Delay(180,ct);
++                    for(int k=0;k<skip;k+=2){
++                        ct.ThrowIfCancellationRequested();
++                        input.Mouse.VerticalScroll(-Math.Min(2,skip-k));
++                        await _runtime.Delay(42,ct);
++                    }
++                    await _runtime.Delay(450,ct);
++                    logger.LogInformation("背包定位 {item}，预滚 {steps} 格",key.Item2,skip);
++                }
++                await ScanPageForTargets(iconRecognizer,page,pageItemNames,results,skip);
++                if(skip>0 && !results.ContainsKey(key.Item2)){
++                    Positions.TryRemove(key,out _);
++                    await new ReturnMainUiTask(_runtime).Start(ct);
++                    await AutoArtifactSalvageTask.OpenInventory(_runtime,page,input,logger,ct);
++                    await ScanPageForTargets(iconRecognizer,page,pageItemNames,results,0);
++                }
+ 
+                 var pageNotFound = pageItemNames.Except(results.Keys).ToList();
+                 if (pageNotFound.Count > 0)
+@@ -196,7 +221,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
+         /// <param name="page">当前扫描页面。</param>
+         /// <param name="pageItemNames">本页目标物品名列表。</param>
+         /// <param name="results">累积结果字典。</param>
+-        private async Task ScanPageForTargets(IItemIconRecognizer iconRecognizer, GridScreenName page, List<string> pageItemNames, Dictionary<string, int> results)
++        private async Task ScanPageForTargets(IItemIconRecognizer iconRecognizer, GridScreenName page, List<string> pageItemNames, Dictionary<string, int> results, int skip)
+         {
+             GridScreen gridScreen = new GridScreen(_runtime, CreateGridParams(page), logger, ct);
+             gridScreen.OnAfterTurnToNewPage += GridScreen.DrawItemsAfterTurnToNewPage;
+@@ -238,6 +263,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
+                     {
+                         int count = ReadItemCount(itemRegion);
+                         results.TryAdd(predName, count);
++                        if(pageItemNames.Count==1) Positions[(page,predName)]=skip+gridScreen.WheelSteps;
+                         notFound.RemoveAll(n => n == predName);
+ 
+                         if (notFound.Count == 0)
+diff --git a/BetterGenshinImpact/GameTask/Model/GameUI/GridScreen.cs b/BetterGenshinImpact/GameTask/Model/GameUI/GridScreen.cs
+index a5f146b..21eace7 100644
+--- a/BetterGenshinImpact/GameTask/Model/GameUI/GridScreen.cs
++++ b/BetterGenshinImpact/GameTask/Model/GameUI/GridScreen.cs
+@@ -25,6 +25,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+         private readonly CancellationToken ct;
+         private readonly ILogger logger;
+         private IInputChannel input => InputHub.Foreground;
++        internal int WheelSteps {get;private set;}
+         internal Action? OnBeforeScroll { get; set; }
+         internal Action<Tuple<ImageRegion, IEnumerable<Tuple<Rect, bool>>>>? OnAfterTurnToNewPage { get; set; }
+ 
+@@ -527,6 +528,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+                             imageRegion = ra.DeriveCrop(this.roi);
+                         }
+ 
++                        owner.WheelSteps=this.gridScroller.WheelSteps;
+                         var rects = GetGridItems(imageRegion.SrcMat, this.columns);
+                         var cells = PostProcess(imageRegion.SrcMat, rects, (int)(0.025 * this.roi.Height));
+ 
+diff --git a/BetterGenshinImpact/GameTask/Model/GameUI/GridScroller.cs b/BetterGenshinImpact/GameTask/Model/GameUI/GridScroller.cs
+index 6570b17..7997ff6 100644
+--- a/BetterGenshinImpact/GameTask/Model/GameUI/GridScroller.cs
++++ b/BetterGenshinImpact/GameTask/Model/GameUI/GridScroller.cs
+@@ -26,6 +26,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+         private readonly CancellationToken ct;
+         private readonly ILogger logger;
+         private readonly IInputChannel input;
++        internal int WheelSteps {get;private set;}
+         private readonly int columns;
+         private readonly int s1Round;
+         private readonly int roundMilliseconds;
+@@ -53,7 +54,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+ 
+             for (int i = 0; i < this.s1Round; i++)
+             {
+-                this.input.Mouse.VerticalScroll(-2);
++                this.input.Mouse.VerticalScroll(-2); WheelSteps+=2;
+                 await this._runtime.Delay(this.roundMilliseconds, this.ct);
+             }
+             await this._runtime.Delay(300, this.ct);
+@@ -66,7 +67,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+             {
+                 for (int i = 0; i < this.s2Round; i++)    // 再滚动差不多（最多行数-1）行
+                 {
+-                    input.Mouse.VerticalScroll(-2);
++                    input.Mouse.VerticalScroll(-2); WheelSteps+=2;
+                     await this._runtime.Delay(this.roundMilliseconds, ct);
+                 }
+ 
+@@ -85,7 +86,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
+ 
+                     if (gridItems2.Min(i => i.Y) > (ra4.Width * this.s3Scale))  // 最后精细滚动，保证完整地显示最多行
+                     {
+-                        input.Mouse.VerticalScroll(-1);
++                        input.Mouse.VerticalScroll(-1); WheelSteps++;
+                     }
+                     else
+                     {

@@ -1,0 +1,36 @@
+<UserControl x:Class="BetterGenshinImpact.View.Pages.CoopHarvestPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="20,10,24,28" MaxWidth="840" HorizontalAlignment="Stretch">
+   <TextBlock Text="{i18n:T 智能联机采集}" FontSize="26" FontWeight="SemiBold"/>
+   <TextBlock Text="{i18n:T 预览完成后，在原神内按 Y 开始，按 N 取消。}" Margin="0,6,0,20" Opacity=".76" TextWrapping="Wrap"/>
+   <Border CornerRadius="12" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Padding="20">
+    <StackPanel>
+     <TextBlock Text="{i18n:T 采集需求}" FontSize="16" FontWeight="SemiBold"/>
+     <Grid Margin="0,12,0,12">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBox Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanPreview, Mode=OneWay}" MaxLength="48" VerticalContentAlignment="Center" MinHeight="38" Padding="10,6" AutomationProperties.Name="材料和目标总数"/>
+      <ui:Button x:Name="PreviewButton" Content="{i18n:T 预览任务}" Command="{Binding PreviewCommand}" IsEnabled="{Binding CanPreview, Mode=OneWay}" Grid.Column="1" Margin="10,0,0,0"/>
+     </Grid>
+     <TextBlock Text="{i18n:T 例如「采集嘟嘟莲 15 个」。已有 6 个时，还需采集 9 个。}" Opacity=".74" TextWrapping="Wrap"/>
+    </StackPanel>
+   </Border>
+   <Border CornerRadius="12" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Padding="20" Margin="0,12">
+    <StackPanel>
+     <TextBlock Text="{i18n:T 任务预览}" FontSize="16" FontWeight="SemiBold"/>
+     <TextBlock x:Name="Summary" Text="{Binding Summary, Mode=OneWay}" LineHeight="26" Margin="0,12" TextWrapping="Wrap"/>
+     <ProgressBar x:Name="Progress" Height="6" Maximum="100" Value="{Binding Progress, Mode=OneWay}"/>
+     <TextBlock x:Name="Stage" Text="{Binding Stage, Mode=OneWay}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+   </Border>
+   <TextBlock Opacity=".76" TextWrapping="Wrap" Text="{i18n:T 确认后会自动申请并征求房主许可。最后一段路线可能超量。自动化存在账号风险。}"/>
+   <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+    <ui:Button x:Name="Go" Appearance="Primary" Content="{i18n:T 确认开始}" IsEnabled="{Binding CanStart, Mode=OneWay}" Command="{Binding StartCommand}"/>
+    <ui:Button x:Name="Stop" Margin="10,0,0,0" Content="{i18n:T 取消 / 停止}" IsEnabled="{Binding CanStop, Mode=OneWay}" Command="{Binding StopCommand}"/>
+   </StackPanel>
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

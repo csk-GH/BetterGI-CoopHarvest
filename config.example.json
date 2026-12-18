@@ -1,0 +1,7 @@
+{
+  "bgi": "D:/BetterGI",
+  "modelDir": "./models",
+  "telegramDir": "",
+  "telegramProxy": "http://127.0.0.1:10090",
+  "notify": false
+}

@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;font:16px "Microsoft YaHei",sans-serif;color:#183539}
+main{background:#faf9f3;border:1px solid #d5dbd7;border-radius:20px;width:480px;padding:30px;box-shadow:0 16px 50px #10293844}h1{font-size:24px;margin:7px 0 20px}small{color:#397967;font-weight:600;letter-spacing:2px}input,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #b8cac4}input{width:100%;margin-bottom:10px}button{background:#fff;cursor:pointer}button.primary{background:#126455;color:white;border:none}button:disabled{opacity:.45;cursor:default}footer{display:flex;gap:10px;justify-content:flex-end}pre{white-space:pre-wrap;font:15px/1.8 "Microsoft YaHei";background:#edf2ed;border-radius:10px;padding:14px;max-height:39vh;overflow:auto}p{font-size:13px;color:#536a69}</style>
+<main><small>BETTERGI　/　联机助手</small><h1>智能联机采集</h1>
+<input id="q" maxlength="48" autocomplete="off" placeholder="采集嘟嘟莲 15 个" aria-label="采集需求">
+<pre id="out">正在连接 BetterGI…</pre><p>按背包总数停止，最后一段可能超量。确认后将自动申请并征求房主许可。自动化存在账号风险。</p>
+<footer><button id="cancel">取消</button><button id="preview" disabled>预览</button><button class="primary" id="go" disabled>确认开始</button></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let ticket="";
+async function send(op){
+ const query=el('q').value.trim();
+ if(op==='preview'&&!query)return;
+ el('go').disabled=el('preview').disabled=true;
+ if(op==="preview")el('out').textContent="正在核对背包、队伍和官方路线…";
+ const reply=await window.htmlMask.request(op,{query,ticket});
+ const d=reply.data||{};
+ if(op==='ready')el('q').value=d.query||'';
+ el('out').textContent=d.text||"请输入材料和目标总数。";
+ ticket=d.ticket||"";el("preview").disabled=false;
+ el("go").disabled=!ticket||query!==el("q").value.trim();
+}
+el("q").oninput=()=>{ticket="";el("go").disabled=true};
+for(const [key,op] of [['preview','preview'],['cancel','cancel'],['go','start']])el(key).onclick=()=>send(op);
+const timer=setInterval(()=>{if(window.htmlMask){clearInterval(timer);send("ready")}},100);
+</script></html>
